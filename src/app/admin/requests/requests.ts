@@ -1,9 +1,9 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { toast } from 'ngx-sonner';
 import { LottieComponent, AnimationOptions } from 'ngx-lottie';
 import { AdminService } from '../admin.service';
-import { BehaviorSubject, combineLatest, forkJoin, map, Observable, of, shareReplay, tap, catchError, switchMap } from 'rxjs';
+import { BehaviorSubject, combineLatest, map, Observable, of, shareReplay, catchError, switchMap, startWith } from 'rxjs';
 import { ZardButtonComponent } from '@/shared/components/button';
 import {
   ZardTableComponent,
@@ -46,8 +46,8 @@ export class Requests implements OnInit {
     totalPages: number;
     from: number;
     to: number;
-  }>;
-  isLoading = true;
+  } | null>;
+
   options: AnimationOptions = { path: '/loading.json' };
 
   readonly pageSize = 10;
@@ -59,13 +59,9 @@ export class Requests implements OnInit {
   constructor(
     private adminService: AdminService,
     private alertDialog: ZardAlertDialogService,
-    private cdr: ChangeDetectorRef,
     private requestCountService: RequestCountService
   ) {
     this.pager$ = combineLatest([this.page$, this.refresh$]).pipe(
-      tap(() => {
-        this.isLoading = true;
-      }),
       switchMap(([page]: [number, void]) =>
         this.adminService.getBeneficiaryRequests({ page, limit: this.pageSize }).pipe(
           map((res: any) => {
@@ -80,8 +76,6 @@ export class Requests implements OnInit {
 
             this.lastPage = safePage;
             this.lastTotalPages = totalPages;
-            this.isLoading = false;
-            this.cdr.detectChanges();
 
             return {
               items,
@@ -94,8 +88,6 @@ export class Requests implements OnInit {
             };
           }),
           catchError((err) => {
-            this.isLoading = false;
-            this.cdr.detectChanges();
             toast.error(err?.error?.message || 'Failed to load requests');
             return of({
               items: [],
@@ -106,7 +98,8 @@ export class Requests implements OnInit {
               from: 0,
               to: 0,
             });
-          })
+          }),
+          startWith(null)
         )
       ),
       shareReplay({ bufferSize: 1, refCount: true })

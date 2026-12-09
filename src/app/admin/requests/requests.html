@@ -5,8 +5,7 @@
         <p class="text-sm text-gray-600">Review pending account and beneficiary requests raised by your managers.</p>
     </div>
 
-    <ng-container *ngIf="!isLoading; else loader" class="fade-in">
-        <ng-container *ngIf="pager$ | async as pager">
+    <ng-container *ngIf="pager$ | async as pager; else loader" class="fade-in">
             
             <!-- Mobile Card View -->
             <div class="md:hidden space-y-4">
@@ -201,7 +200,6 @@
                     </button>
                 </div>
             </div>
-        </ng-container>
     </ng-container>
 
     <ng-template #loader>
